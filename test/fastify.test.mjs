@@ -20,8 +20,8 @@ import {
 } from '../dist/index.js';
 
 const data = JSON.parse(readFileSync(new URL('../testdata/testdata.json', import.meta.url), 'utf8'));
-// Served answers from the lookup corpus: Unlimited's, and a paid plan's.
-const UNLIMITED = data.lookup.find((c) => c.name === 'unlimited-answer').body;
+// Served answers from the lookup corpus: the free plan's basics, and a paid plan's.
+const FREE = data.lookup.find((c) => c.name === 'free-answer').body;
 const PAID = data.lookup.find((c) => c.name === 'paid-full-shape').body;
 const PUBLIC_IP = PAID.ip;
 const servers = [];
@@ -72,20 +72,20 @@ async function serve(options, fastifyOptions = {}) {
 const fixedIp = () => PUBLIC_IP;
 
 test('enriches the request and leaves the decision to the app', async () => {
-    const { client: client, asked: asked } = stubClient(UNLIMITED);
+    const { client: client, asked: asked } = stubClient(FREE);
     const call = await serve({ client: client, ipSelector: fixedIp });
     const res = await call();
     assert.equal(res.status, 200);
     assert.equal(res.body.attached, true);
     assert.equal(res.body.country, 'AT');
-    assert.equal(res.body.isVpn, null, 'Unlimited leaves is_vpn out, and absent is not false');
+    assert.equal(res.body.isVpn, null, 'the basics leave is_vpn out, and absent is not false');
     assert.equal(res.body.ip, PUBLIC_IP);
     assert.deepEqual(asked, [PUBLIC_IP]);
 });
 
 test('blocks with 403 on a country condition, and passes another country', async () => {
     const blocked = await serve({
-        client: stubClient(UNLIMITED).client, ipSelector: fixedIp,
+        client: stubClient(FREE).client, ipSelector: fixedIp,
         blockCondition: { location: { country: ['DE', 'AT'] } },
     });
     const denied = await blocked();
@@ -93,7 +93,7 @@ test('blocks with 403 on a country condition, and passes another country', async
     assert.deepEqual(denied.body, { error: 'access denied' });
 
     const allowed = await serve({
-        client: stubClient(UNLIMITED).client, ipSelector: fixedIp,
+        client: stubClient(FREE).client, ipSelector: fixedIp,
         blockCondition: { location: { country: 'DE' } },
     });
     assert.equal((await allowed()).status, 200);
@@ -131,7 +131,7 @@ test('blocks a bot on isBot from its public address, and passes another visitor'
     assert.deepEqual(asked, [bot.ip]);
 
     const passing = await serve({
-        client: stubClient(UNLIMITED).client, ipSelector: fixedIp, blockCondition: { isBot: true },
+        client: stubClient(FREE).client, ipSelector: fixedIp, blockCondition: { isBot: true },
     });
     assert.equal((await passing()).status, 200);
 });
@@ -221,12 +221,34 @@ test('a failing lookup lets the visitor through', async () => {
 });
 
 test('onMissingField: throw becomes a 500 rather than a silent pass', async () => {
-    const free = stubClient(UNLIMITED);
+    const free = stubClient(FREE);
     const call = await serve({
         client: free.client, ipSelector: fixedIp,
         blockCondition: { location: { city: 'Vienna' } }, onMissingField: 'throw',
     });
     assert.equal((await call()).status, 500);
+});
+
+// The basics carry no company, which a result reads as an empty object, so a term inside it never blocks,
+// an empty one included, and is reported under the object's name; the same term blocks a paid answer's company.
+test('a condition on company over an answer without one never blocks and is reported as company', async () => {
+    const warnings = [];
+    const lacking = await serve({
+        client: stubClient(FREE).client, ipSelector: fixedIp, blockCondition: { company: { name: '' } },
+        onWarn: (m) => warnings.push(m),
+    });
+    const res = await lacking();
+    assert.equal(res.status, 200);
+    assert.equal(res.body.attached, true);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /names company, which your plan does not include/);
+
+    const sent = await serve({
+        client: stubClient(PAID).client, ipSelector: fixedIp,
+        blockCondition: { company: { name: PAID.company.name } }, onWarn: (m) => warnings.push(m),
+    });
+    assert.equal((await sent()).status, 403);
+    assert.equal(warnings.length, 1, 'a company the answer carries is no plan gap');
 });
 
 // The test that matters. Every other assertion here would pass whether or not
@@ -397,7 +419,7 @@ test('builds as the README does, with the key set and unset', async () => {
             return realFetch(input, init);
         }
         sent.push({ path: new URL(request.url).pathname, auth: request.headers.get('authorization') });
-        return new Response(JSON.stringify(UNLIMITED), {
+        return new Response(JSON.stringify(FREE), {
             status: 200, headers: { 'content-type': 'application/json' },
         });
     };
