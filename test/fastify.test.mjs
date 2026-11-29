@@ -229,8 +229,8 @@ test('onMissingField: throw becomes a 500 rather than a silent pass', async () =
     assert.equal((await call()).status, 500);
 });
 
-// The basics carry no company, which a result reads as an empty object, so a term inside it never blocks,
-// an empty one included, and is reported under the object's name; the same term blocks a paid answer's company.
+// The basics carry no company, which a result lacks, so a term inside it never blocks, an empty one
+// included, and is reported under the object's name; the same term blocks a paid answer's company.
 test('a condition on company over an answer without one never blocks and is reported as company', async () => {
     const warnings = [];
     const lacking = await serve({
@@ -249,6 +249,42 @@ test('a condition on company over an answer without one never blocks and is repo
     });
     assert.equal((await sent()).status, 403);
     assert.equal(warnings.length, 1, 'a company the answer carries is no plan gap');
+});
+
+// A capped answer is a failed lookup: nothing attached but the error, the request let through, one error-level
+// log naming quota_exceeded however many requests fail open, and a refusal under failClosed.
+test('a capped answer fails open with nothing attached, refuses under failClosed, and logs once', async () => {
+    const capped = data.middleware.capped;
+    const logs = [];
+    const open = await serve({
+        client: stubClient(capped.body).client, ipSelector: fixedIp, blockCondition: { isVpn: true },
+        onError: (m) => logs.push(m),
+    });
+    for (let i = 0; i < 3; i++) {
+        const res = await open();
+        assert.equal(res.status, 200);
+        assert.equal(res.body.country, null, 'the basics are not attached');
+        assert.equal(res.body.isVpn, null);
+        assert.equal(res.body.error, 'quota_exceeded');
+    }
+    assert.equal(logs.length, 1, 'one log however many requests fail open');
+    assert.match(logs[0], /quota_exceeded/);
+
+    const closed = await serve({
+        client: stubClient(capped.body).client, ipSelector: fixedIp, blockCondition: { isVpn: true },
+        failClosed: true, onError: () => {},
+    });
+    const refused = await closed();
+    assert.equal(refused.status, 403);
+    assert.deepEqual(refused.body, { error: 'access denied' });
+});
+
+test('a capped answer is logged through console.error unless onError says otherwise', async (t) => {
+    const logged = t.mock.method(console, 'error', () => {});
+    const call = await serve({ client: stubClient(data.middleware.capped.body).client, ipSelector: fixedIp });
+    assert.equal((await call()).status, 200);
+    assert.equal(logged.mock.callCount(), 1);
+    assert.match(String(logged.mock.calls[0].arguments[0]), /quota_exceeded/);
 });
 
 // The test that matters. Every other assertion here would pass whether or not
