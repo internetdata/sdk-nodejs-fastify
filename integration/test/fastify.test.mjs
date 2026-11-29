@@ -36,6 +36,7 @@ async function serve(options) {
     app.get('/', async (request) => ({
         ip: request.internetdata?.ip ?? null,
         error: request.internetdata?.error?.kind ?? null,
+        errorStatus: request.internetdata?.error?.status ?? null,
         country: request.internetdata?.result?.location.country ?? null,
         members: Object.keys(request.internetdata?.result?.raw ?? {}).sort(),
     }));
@@ -71,14 +72,20 @@ for (const [env, baseUrl] of [['prod', undefined], ['staging', STAGING_API]]) {
     });
 }
 
-// The CI key's organization is on the free plan, so its answer carries
-// trial_expired, which no keyless answer does: the key reached the wire.
+// The CI key's organization is on the free plan: its answer carries cap_reached, false, which no keyless
+// answer does, or, once its full lookups for the UTC day are used, the lookup fails as quota_exceeded.
+// Which one a run sees depends on the day's count.
 test('staging: the CI key reaches the wire', { skip: skipForNoKey() }, async () => {
     const keyed = await serve({ baseUrl: STAGING_API, apiKey: stagingKey() });
     const res = await keyed();
     assert.equal(res.status, 200);
-    assert.equal(res.body.error, null, `lookup failed: ${res.body.error}`);
-    assert.ok(res.body.members.includes('trial_expired'), 'the answer is a keyless one');
+    if (res.body.error === null) {
+        assert.ok(res.body.members.includes('cap_reached'), 'the answer is a keyless one');
+        return;
+    }
+    assert.equal(res.body.error, 'quota_exceeded', `lookup failed: ${res.body.error}`);
+    assert.equal(res.body.errorStatus, 200);
+    assert.deepEqual(res.body.members, [], 'a capped answer is attached to nothing');
 });
 
 test('an unreachable API fails open', async () => {
