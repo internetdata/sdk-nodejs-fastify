@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.1 - 2026-11-29
+
+### Fixes
+
+- Require @internetdata/internetdata 3.1.0: a capped lookup's error is a CappedAnswerError ([`6db68ff`](https://github.com/internetdata/sdk-nodejs-fastify/commit/6db68fff8acb6ca6fa09119c182372b7d41518b6))
+
 ## 2.0.0 - 2026-11-29
 
 ### Breaking changes
