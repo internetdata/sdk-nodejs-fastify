@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.1.3 - 2026-11-29
+
+### Features
+
+- Require @internetdata/internetdata 2.21.0: a lookup answer without company or abuse is read, each reading empty ([`05287e7`](https://github.com/internetdata/sdk-nodejs-fastify/commit/05287e7a31aa5e451f21bdaa5a6c51ce43835419))
+
 ## 1.1.2 - 2026-11-28
 
 ### Features
