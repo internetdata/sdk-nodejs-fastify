@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.0 - 2026-11-29
+
+### Breaking changes
+
+- Require @internetdata/internetdata 3.0.0: a capped lookup fails open and is logged, absent members read absent ([`dce36b6`](https://github.com/internetdata/sdk-nodejs-fastify/commit/dce36b6db3744cd9046eb373696ca73a198fcf8e))
+
 ## 1.1.3 - 2026-11-29
 
 ### Features
