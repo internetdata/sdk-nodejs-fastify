@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.2 - 2026-12-03
+
+### Features
+
+- Require @internetdata/internetdata 3.2.0: reverse_ip, reverse_asn, reverse_ns, reverse_mx and a domain's company ([`c71f67b`](https://github.com/internetdata/sdk-nodejs-fastify/commit/c71f67b4e3e53720e2a638cde67c6a090a5268c2))
+
 ## 2.0.1 - 2026-11-29
 
 ### Fixes
