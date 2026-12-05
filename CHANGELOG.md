@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.3 - 2026-12-05
+
+### Features
+
+- Require @internetdata/internetdata 3.3.0: isIspproxy and ispproxy ([`d1aa8d0`](https://github.com/internetdata/sdk-nodejs-fastify/commit/d1aa8d0fb8d3012e4e150b5783d297af5475778e))
+
+### Fixes
+
+- Docs: a free key answers the basics on its quota ([`f27203a`](https://github.com/internetdata/sdk-nodejs-fastify/commit/f27203a8b2064c9baba1c502761de7a9ed970eb1))
+
 ## 2.0.2 - 2026-12-03
 
 ### Features
