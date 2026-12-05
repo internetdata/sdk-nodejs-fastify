@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import { after, test } from 'node:test';
 import os from 'node:os';
 
@@ -327,6 +328,37 @@ test('depth counts trusted hops from the right', async () => {
     const call = await serve({ client: client, ipSelector: xffIpSelector({ depth: 1 }) });
     await call({ 'x-forwarded-for': `${PUBLIC_IP}, 70.41.3.18, 150.172.238.178` });
     assert.deepEqual(asked, ['150.172.238.178']);
+});
+
+// A repeated header is one list (RFC 9110 section 5.3), so the proxy's own line is the last of the chain, and
+// depth 1 reads it, never the visitor's first line. The request is written on a raw socket, because fetch folds
+// two lines into one before they reach the wire. Both addresses are public: a bogon is answered locally, and
+// the test would pass without the selector ever mattering.
+test('a repeated X-Forwarded-For is one list, so depth 1 reads the last line', async () => {
+    const lines = 'X-Forwarded-For: 6.6.6.6\r\nX-Forwarded-For: 8.8.4.4\r\n';
+    const wire = (port) => new Promise((resolve, reject) => {
+        const socket = net.connect(port, '127.0.0.1', () => {
+            socket.write(`GET / HTTP/1.1\r\nHost: test\r\n${lines}Connection: close\r\n\r\n`);
+        });
+        let text = '';
+        socket.on('data', (chunk) => {
+            text += chunk;
+        });
+        socket.on('end', () => resolve(text));
+        socket.on('error', reject);
+    });
+    for (const [selector, want] of [[xffIpSelector({ depth: 1 }), '8.8.4.4'], [xffIpSelector(), '6.6.6.6']]) {
+        const { client: client, asked: asked } = stubClient();
+        const app = Fastify();
+        await app.register(internetdata, { client: client, ipSelector: selector });
+        app.get('/', async (request) => ({ ip: request.internetdata?.ip ?? null }));
+        await app.listen({ port: 0, host: '127.0.0.1' });
+        servers.push(app);
+        const text = await wire(app.server.address().port);
+        assert.match(text, /^HTTP\/1\.1 200 /);
+        assert.equal(JSON.parse(text.split('\r\n\r\n')[1]).ip, want);
+        assert.deepEqual(asked, [want]);
+    }
 });
 
 test('the default selector is request.ip', async () => {
