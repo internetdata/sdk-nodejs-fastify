@@ -141,7 +141,7 @@ app.get('/', async (request) => {
 
 Pass `failClosed: true` to block instead. Private addresses are answered locally and never fail, so this will not lock you out in development.
 
-A key whose organization has spent its quota is refused with a `429`, which the client library raises as `quota_exceeded`, so the middleware treats it as a failed lookup: the request goes through with `request.internetdata.error.kind` `quota_exceeded` and no `request.internetdata.result`, and `failClosed: true` refuses it. An answer whose `capReached` is true (none is today) fails the same way, with its basics on `request.internetdata.error.result` and an error-level log naming `quota_exceeded` on `console.error` (or the `onError` you pass) once a minute at most:
+A key whose organization has spent its quota is refused with a `429`, which the client library raises as `quota_exceeded`, so the middleware treats it as a failed lookup: the request goes through with `request.internetdata.error.kind` `quota_exceeded` and no `request.internetdata.result`, and `failClosed: true` refuses it. A spent quota is logged at error level, naming `quota_exceeded`, on `console.error` (or the `onError` you pass) at most once a minute. An answer whose `capReached` is true (none is today) fails the same way, with its basics on `request.internetdata.error.result`, and shares that log:
 
 ```js
 app.get('/', async (request) => {
