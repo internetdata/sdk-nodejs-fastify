@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.4 - 2026-12-07
+
+### Features
+
+- Require @internetdata/internetdata 3.4.0: a spent quota's 429 is logged once a minute ([`b85262c`](https://github.com/internetdata/sdk-nodejs-fastify/commit/b85262c2af947a77b2cd194dc6f9f04f0019113e))
+
 ## 2.0.3 - 2026-12-05
 
 ### Features
