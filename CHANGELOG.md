@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.5 - 2026-12-08
+
+### Fixes
+
+- Require @internetdata/internetdata 3.4.1: allowBots sends the User-Agent of 36 more named crawlers ([`662730c`](https://github.com/internetdata/sdk-nodejs-fastify/commit/662730c2277fa5a11d97df70101d31927942f3e0))
+
 ## 2.0.4 - 2026-12-07
 
 ### Features
