@@ -1,4 +1,4 @@
-import { bindSelectors, createCore } from '@internetdata/internetdata/middleware';
+import { bindSelectors, createCore, warnUnknownOptions } from '@internetdata/internetdata/middleware';
 import type { IpSelector, Lookup, MiddlewareOptions } from '@internetdata/internetdata/middleware';
 
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
@@ -45,6 +45,7 @@ export interface Options extends MiddlewareOptions<FastifyRequest> {
  */
 export const internetdata: FastifyPluginAsync<Options> = fp(
     async (fastify: FastifyInstance, options: Options) => {
+        warnUnknownOptions(options, Object.keys(ADAPTER_OPTIONS));
         const core = createCore<FastifyRequest>(options, defaultIpSelector, selectors.userAgentSelector);
         const onBlocked = options.onBlocked ?? refuse;
 
@@ -73,6 +74,11 @@ export const internetdata: FastifyPluginAsync<Options> = fp(
     },
     { name: 'internetdata', fastify: '4.x || 5.x' },
 );
+
+// Typed over the interface, so `tsc` fails once Options gains a key this list lacks.
+const ADAPTER_OPTIONS: Record<Exclude<keyof Options, keyof MiddlewareOptions<FastifyRequest>>, true> = {
+    onBlocked: true,
+};
 
 const view = (request: FastifyRequest) => ({
     header: (name: string) => {

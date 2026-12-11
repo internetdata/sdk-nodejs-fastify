@@ -178,6 +178,8 @@ await app.register(internetdata, {
 
 If you already hold an `InternetData` client, pass it as `client` and the plugin will share it rather than building a second cache.
 
+An option the plugin does not read, such as `blockConditon` or `block_condition`, does nothing, so it is reported through `onWarn` (`console.warn` by default) when the plugin is registered, naming the option it may have meant.
+
 A registration nested in a scope that already has one runs after it, and its answer replaces the outer one on the routes it covers. Give both the same client and the second lookup is a cache hit, so this attaches the answer on every account route and blocks only at checkout, for one request per visitor:
 
 ```js

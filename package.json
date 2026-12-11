@@ -45,7 +45,7 @@
         "node": ">=22"
     },
     "dependencies": {
-        "@internetdata/internetdata": "^3.4.1",
+        "@internetdata/internetdata": "^3.5.0",
         "fastify-plugin": "^5.0.1"
     },
     "peerDependencies": {
