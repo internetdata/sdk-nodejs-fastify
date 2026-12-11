@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.6 - 2026-12-11
+
+### Features
+
+- Warn at build of an option it does not read, on @internetdata/internetdata 3.5.0 ([`79cc771`](https://github.com/internetdata/sdk-nodejs-fastify/commit/79cc771e4e44900af4d128fe0c19858da5eff657))
+
 ## 2.0.5 - 2026-12-08
 
 ### Fixes
