@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.7 - 2026-12-15
+
+### Fixes
+
+- Require @internetdata/internetdata 3.5.1: an empty error message falls back to the API's rc ([`3f77d6d`](https://github.com/internetdata/sdk-nodejs-fastify/commit/3f77d6d64ffb50b913c4ba25e4da22547e8ec908))
+- README: a paid plan, at the volume you need, with no plan named ([`e4a851f`](https://github.com/internetdata/sdk-nodejs-fastify/commit/e4a851f5f83d03a3d691603767a1f8429dc0fdd6))
+- Test corpus: two more crawler terms ([`b43b1c4`](https://github.com/internetdata/sdk-nodejs-fastify/commit/b43b1c4d22b2d81446466fec9cec9177c3fbc30c))
+- Test corpus: five more crawler terms ([`046b07d`](https://github.com/internetdata/sdk-nodejs-fastify/commit/046b07d0fc0dcb3f414e2840113edfd8037f6b9e))
+- README: a header selector believes that header on every connection ([`18a4ec6`](https://github.com/internetdata/sdk-nodejs-fastify/commit/18a4ec64804e2b286a6527f069e1ac7057f7e59f))
+- Test corpus: seven more crawler terms ([`618c974`](https://github.com/internetdata/sdk-nodejs-fastify/commit/618c974090e63191659980a7171ae0b939a21f56))
+
 ## 2.0.6 - 2026-12-11
 
 ### Features
