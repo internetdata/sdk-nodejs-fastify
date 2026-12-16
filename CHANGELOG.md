@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.8 - 2026-12-16
+
+### Features
+
+- Require @internetdata/internetdata 3.6.0: block on isPlace and place ([`0565e0a`](https://github.com/internetdata/sdk-nodejs-fastify/commit/0565e0a9df4d54801422ce22d8732c47586f98af))
+
 ## 2.0.7 - 2026-12-15
 
 ### Fixes
