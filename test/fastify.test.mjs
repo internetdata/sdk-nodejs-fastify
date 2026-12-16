@@ -137,6 +137,39 @@ test('blocks a bot on isBot from its public address, and passes another visitor'
     assert.equal((await passing()).status, 200);
 });
 
+// `is_place` and `place` are a paid plan's: a condition on either blocks a place's public address and passes any
+// other visitor, and on the basics, which lack both, it passes with a warning.
+test('blocks a place on isPlace and place.category from its public address, and passes another visitor', async () => {
+    const place = data.lookup.find((c) => c.name === 'paid-every-detail').body;
+    assert.equal(place.is_place, true);
+    for (const blockCondition of [{ isPlace: true }, { place: { category: 'airport' } }]) {
+        const { client: client, asked: asked } = stubClient(place);
+        const blocked = await serve({
+            client: client, ipSelector: () => place.ip, blockCondition: blockCondition,
+        });
+        assert.equal((await blocked()).status, 403, JSON.stringify(blockCondition));
+        assert.deepEqual(asked, [place.ip]);
+
+        const passing = await serve({
+            client: stubClient(PAID).client, ipSelector: fixedIp, blockCondition: blockCondition,
+        });
+        assert.equal((await passing()).status, 200, JSON.stringify(blockCondition));
+    }
+    const hotel = await serve({
+        client: stubClient(place).client, ipSelector: () => place.ip, blockCondition: { place: { category: 'hotel' } },
+    });
+    assert.equal((await hotel()).status, 200);
+
+    const warnings = [];
+    const basics = await serve({
+        client: stubClient(FREE).client, ipSelector: fixedIp, blockCondition: { isPlace: true },
+        onWarn: (message) => warnings.push(message),
+    });
+    assert.equal((await basics()).status, 200);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /isPlace/);
+});
+
 test('a blocked request never reaches the handler', async () => {
     const { client: client } = stubClient();
     const call = await serve({
