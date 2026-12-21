@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.9 - 2026-12-21
+
+### Fixes
+
+- Require @internetdata/internetdata 3.6.1: a NaN bound is refused when it is built ([`bc8f37f`](https://github.com/internetdata/sdk-nodejs-fastify/commit/bc8f37f2bf77dc05a92230d4f834047b8569dea9))
+- Test corpus: six more crawler terms ([`c182315`](https://github.com/internetdata/sdk-nodejs-fastify/commit/c18231522547fd41c80ef40ea0ad19e0d674f285))
+- Test corpus: six more crawler terms ([`4a659c0`](https://github.com/internetdata/sdk-nodejs-fastify/commit/4a659c069113dcff41e0a69a13bf438c59170076))
+- Test corpus: seven more crawler terms ([`29aa5b0`](https://github.com/internetdata/sdk-nodejs-fastify/commit/29aa5b092f1fb554307bd359708175fad5fe970c))
+- Test corpus: two more crawler terms, and seven agents that are no crawler ([`73422ce`](https://github.com/internetdata/sdk-nodejs-fastify/commit/73422ce75295d99ee89d1bcef476b2f9d1b48b1d))
+- Test corpus: a bogon's is_place and place, and four more crawler terms ([`a8511d1`](https://github.com/internetdata/sdk-nodejs-fastify/commit/a8511d1700e6a51caf1c9d9457640f67db6b6084))
+
 ## 2.0.8 - 2026-12-16
 
 ### Features
