@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.10 - 2026-12-23
+
+### Fixes
+
+- Require @internetdata/internetdata 3.6.2: the middleware warns once of a non-public client address, whatever the address ([`8f28f6f`](https://github.com/internetdata/sdk-nodejs-fastify/commit/8f28f6fd736364c534972faab381c376561a69c8))
+- README: an address with no key has a quota of its own too ([`d9bb631`](https://github.com/internetdata/sdk-nodejs-fastify/commit/d9bb631bf383efd6f45d8c0e2ed839b54d6e295c))
+
 ## 2.0.9 - 2026-12-21
 
 ### Fixes
