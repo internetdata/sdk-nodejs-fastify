@@ -2,6 +2,18 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.12 - 2026-12-24
+
+### Features
+
+- Require @internetdata/internetdata 3.7.0: a refused key and a failed lookup are logged, and a long User-Agent no longer gets past a block ([`dbb532d`](https://github.com/internetdata/sdk-nodejs-fastify/commit/dbb532da51fae3867ddb089a579ff67bd2e66589))
+
+### Fixes
+
+- Refuse with a 403 when onBlocked sends no reply ([`9b53e2b`](https://github.com/internetdata/sdk-nodejs-fastify/commit/9b53e2b1a58ce28266c423b57403bd7c308a6e78))
+- Answer a 500 with internal error alone when a block condition names a field your plan lacks ([`fe22a54`](https://github.com/internetdata/sdk-nodejs-fastify/commit/fe22a54c069c566dcd3efcba4661e14968034594))
+- Keep the route from running when a refusal is cut short or fails to send ([`e7c8728`](https://github.com/internetdata/sdk-nodejs-fastify/commit/e7c872896c1981e08437cefd655802352744f4e9))
+
 ## 2.0.11 - 2026-12-23
 
 ### Fixes
