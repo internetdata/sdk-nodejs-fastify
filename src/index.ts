@@ -69,8 +69,15 @@ export const internetdata: FastifyPluginAsync<Options> = fp(
             if (!answering()) {
                 if (!warnedUnanswered) {
                     warnedUnanswered = true;
-                    onWarn('[internetdata] onBlocked finished without sending a reply, so the request was refused '
-                        + 'with a 403. Send one from it, or return `reply` when the answer comes later (logged once).');
+                    const message = '[internetdata] onBlocked finished without sending a reply, so the request was '
+                        + 'refused with a 403. Send one from it, or return `reply` when the answer comes later '
+                        + '(logged once).';
+                    // An onWarn that throws, such as a logger's method without its logger, must not replace the 403.
+                    try {
+                        onWarn(message);
+                    } catch (err) {
+                        console.error(message, err);
+                    }
                 }
                 // What onBlocked set for a body it never sent would be applied to ours.
                 reply.removeHeader('content-length');

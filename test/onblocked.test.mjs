@@ -189,6 +189,20 @@ for (const [version, Fastify] of [['Fastify 5', Fastify5], ['Fastify 4', Fastify
         });
     }
 
+    test(`${version}: an onWarn that throws still leaves the visitor refused with a 403`, async (t) => {
+        const printed = t.mock.method(console, 'error', () => {});
+        const app = await serve(Fastify, {
+            onBlocked: () => {},
+            onWarn: () => {
+                throw new Error('a logger method without its logger');
+            },
+        });
+        const res = await app.get();
+        assert.deepEqual([res.status, res.text], [403, '{"error":"access denied"}']);
+        assert.deepEqual(app.reached, []);
+        assert.equal(printed.mock.callCount(), 1);
+    });
+
     test(`${version}: an onBlocked that redirects is left to redirect`, async () => {
         const app = await serve(Fastify, { onBlocked: (request, reply) => reply.redirect('/elsewhere') });
         const res = await app.get();
