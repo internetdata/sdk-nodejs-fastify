@@ -544,6 +544,7 @@ test('a key the plugin does not read warns once when it registers, naming the op
     const warned = [];
     const app = Fastify();
     await app.register(internetdata, {
+        apiKey: 'key',
         blockConditon: { isVpn: true },
         onWarn: (message) => warned.push(message),
     }).ready();
