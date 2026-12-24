@@ -15,6 +15,7 @@ import { internetdata } from '../dist/index.js';
 
 const data = JSON.parse(readFileSync(new URL('../testdata/testdata.json', import.meta.url), 'utf8'));
 const PAID = data.lookup.find((c) => c.name === 'paid-full-shape').body;
+const FREE = data.lookup.find((c) => c.name === 'free-answer').body;
 const PUBLIC_IP = PAID.ip;
 const servers = [];
 
@@ -55,7 +56,7 @@ async function serve(Fastify, options, setup = () => {}) {
         const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(3000) });
         return { status: res.status, text: await res.text(), location: res.headers.get('location') };
     };
-    return { get: get, reached: reached, logged: logged };
+    return { get: get, reached: reached, logged: logged, url: url };
 }
 
 const SILENT = {
@@ -168,4 +169,50 @@ for (const [version, Fastify] of [['Fastify 5', Fastify5], ['Fastify 4', Fastify
         assert.deepEqual([res.status, res.text], [500, 'handled: no view engine']);
         assert.deepEqual(app.reached, []);
     });
+
+    // A visitor must not read what the site blocks on, and the site's own log must still say why.
+    for (const [name, options] of [
+        ['a member the plan lacks', { blockCondition: { isHosting: true }, client: client(FREE) }],
+        ['a missing verdict', {
+            blockCondition: { isHosting: true }, client: client({ ...FREE, is_hosting: false }), allowBots: true,
+        }],
+    ]) {
+        test(`${version}: ${name} under onMissingField 'throw' answers a 500 that names no field`, async () => {
+            let cause;
+            const app = await serve(Fastify, { ...options, onMissingField: 'throw' });
+            const res = await fetchGoogle(app);
+            assert.equal(res.status, 500);
+            assert.equal(JSON.parse(res.text).message, 'internal error');
+            assert.ok(!/isHosting|is_hosting|userAgent|verdict|plan|internetdata/.test(res.text), res.text);
+            assert.ok(app.logged.some((line) => /isHosting|userAgent verdict/.test(line)), app.logged.join(''));
+            assert.deepEqual(app.reached, []);
+            const handled = await serve(Fastify, { ...options, onMissingField: 'throw' }, (a) => {
+                a.setErrorHandler((err, request, reply) => {
+                    cause = err.cause?.message;
+                    reply.status(503).send('try later');
+                });
+            });
+            assert.equal((await fetchGoogle(handled)).status, 503);
+            assert.ok(cause.startsWith('internetdata: '), cause);
+        });
+    }
+
+    test(`${version}: an error of the app's own keeps its message`, async () => {
+        const app = await serve(Fastify, {
+            ipSelector: () => {
+                const err = new Error('which proxy?');
+                err.statusCode = 418;
+                throw err;
+            },
+        });
+        const res = await app.get();
+        assert.equal(res.status, 418);
+        assert.equal(JSON.parse(res.text).message, 'which proxy?');
+    });
+}
+
+// An agent naming a crawler, which allowBots sends.
+async function fetchGoogle(app) {
+    const res = await fetch(app.url, { headers: { 'user-agent': 'Googlebot/2.1' } });
+    return { status: res.status, text: await res.text() };
 }

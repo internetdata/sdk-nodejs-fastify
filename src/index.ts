@@ -79,7 +79,12 @@ export const internetdata: FastifyPluginAsync<Options> = fp(
         };
 
         fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
-            const lookup = await core.evaluate(request);
+            let lookup: Lookup | undefined;
+            try {
+                lookup = await core.evaluate(request);
+            } catch (err) {
+                throw withoutDetail(err);
+            }
             if (lookup === undefined) {
                 return;
             }
@@ -152,6 +157,15 @@ function watchForAnswer(reply: FastifyReply): () => boolean {
         return callNotFound.call(this);
     };
     return () => called || reply.sent || reply.raw.headersSent;
+}
+
+// Fastify answers a thrown error's message to the visitor, and the core's own names the fields the site blocks
+// on. Ours travels as the cause, where the app's error handler and its log still have it.
+function withoutDetail(err: unknown): unknown {
+    if (err instanceof Error && err.message.startsWith('internetdata: ')) {
+        return new Error('internal error', { cause: err });
+    }
+    return err;
 }
 
 function refuse(_request: FastifyRequest, reply: FastifyReply) {
