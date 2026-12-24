@@ -72,10 +72,18 @@ export const internetdata: FastifyPluginAsync<Options> = fp(
                     onWarn('[internetdata] onBlocked finished without sending a reply, so the request was refused '
                         + 'with a 403. Send one from it, or return `reply` when the answer comes later (logged once).');
                 }
+                // What onBlocked set for a body it never sent would be applied to ours.
+                reply.removeHeader('content-length');
+                reply.removeHeader('content-encoding');
+                reply.type('application/json; charset=utf-8').serializer(JSON.stringify);
                 await refuse(request, reply);
             }
             // Waits for the response to end, which an async onSend hook or a stream delays.
-            return reply;
+            await reply;
+            // Fastify 4 stops waiting when the visitor hangs up too, and would then run the route.
+            if (!reply.sent) {
+                reply.hijack();
+            }
         };
 
         fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -146,15 +154,18 @@ export const headerIpSelector: (name: string) => IpSelector<FastifyRequest>
 // so a call to `send` or `callNotFound` is noted as it happens.
 function watchForAnswer(reply: FastifyReply): () => boolean {
     let called = false;
+    // Noted once the call returns: one that threw answered nothing.
     const send = reply.send;
     reply.send = function (this: FastifyReply, payload?: unknown) {
+        const sent = send.call(this, payload);
         called = true;
-        return send.call(this, payload);
+        return sent;
     };
     const callNotFound = reply.callNotFound;
     reply.callNotFound = function (this: FastifyReply) {
+        const found = callNotFound.call(this);
         called = true;
-        return callNotFound.call(this);
+        return found;
     };
     return () => called || reply.sent || reply.raw.headersSent;
 }

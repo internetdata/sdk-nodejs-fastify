@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import net from 'node:net';
 import { Readable } from 'node:stream';
 import { after, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -136,6 +137,56 @@ for (const [version, Fastify] of [['Fastify 5', Fastify5], ['Fastify 4', Fastify
                 assert.ok(!app.logged.some((line) => /already sent/i.test(line)), app.logged.join(''));
             });
         }
+    }
+
+    // What it set for a body it never sent must not stop the refusal.
+    test(`${version}: a content type or serializer left by a silent onBlocked does not turn the 403 into a 500`, async () => {
+        const app = await serve(Fastify, {
+            onBlocked: (request, reply) => {
+                reply.code(451).type('text/html').header('content-length', '3').serializer(() => 'nope');
+                return '<h1>Not available</h1>';
+            },
+            onWarn: () => {},
+        });
+        const res = await app.get();
+        assert.deepEqual([res.status, res.text], [403, '{"error":"access denied"}']);
+        assert.deepEqual(app.reached, []);
+    });
+
+    test(`${version}: a send that threw, and was caught, is no answer`, async () => {
+        const app = await serve(Fastify, {
+            onBlocked: (request, reply) => {
+                try {
+                    reply.type('text/html').send({ error: 'no' });
+                } catch (err) {
+                    request.log.error(err);
+                }
+            },
+            onWarn: () => {},
+        });
+        const res = await app.get();
+        assert.deepEqual([res.status, res.text], [403, '{"error":"access denied"}']);
+        assert.deepEqual(app.reached, []);
+    });
+
+    // A visitor who hangs up while the refusal is still on its way has been refused all the same.
+    for (const [name, onBlocked] of [
+        ['sends', (request, reply) => reply.status(451).send('unavailable')], ['sends nothing', () => {}],
+    ]) {
+        test(`${version}: the route never runs for a visitor who hangs up while an onBlocked that ${name} answers`, async () => {
+            const app = await serve(Fastify, { onBlocked: onBlocked, onWarn: () => {} }, (a) => {
+                a.addHook('onSend', async (request, reply, payload) => {
+                    await sleep(60);
+                    return payload;
+                });
+            });
+            const socket = net.connect(Number(new URL(app.url).port), '127.0.0.1');
+            socket.write('GET / HTTP/1.1\r\nHost: example.test\r\n\r\n');
+            await sleep(20);
+            socket.destroy();
+            await sleep(150);
+            assert.deepEqual(app.reached, []);
+        });
     }
 
     test(`${version}: an onBlocked that redirects is left to redirect`, async () => {
