@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.15 - 2026-12-26
+
+### Features
+
+- Require @internetdata/internetdata 3.9.0: a wrong base URL is logged, a place carries its region, and allowBots knows eight more crawlers ([`0c6b72d`](https://github.com/internetdata/sdk-nodejs-fastify/commit/0c6b72d625d3bbcc28283b10ee4f5eeaf7cd0194))
+
 ## 2.0.14 - 2026-12-25
 
 ### Fixes
