@@ -100,7 +100,18 @@ await app.register(internetdata, {
 });
 ```
 
-A client claiming to be a crawler from an address its operator does not vouch for reads `spoofed`, so `blockCondition: { userAgent: { verdict: 'spoofed' } }` refuses a forged crawler. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `bot.verified` is true. `request.internetdata.agentWithheld` is then `true`, as it is when a long agent names its crawler only past the 1,024 bytes the API reads, so a missing `userAgent` there isn't down to your plan. It is off by default, and then no agent is sent and the cache keeps one answer per address rather than one per address and agent. A verdict needs a paid plan that includes it: a served answer without one is reported once under `onMissingField`.
+A client claiming to be a crawler from an address its operator does not vouch for reads `spoofed`, so `blockCondition: { userAgent: { verdict: 'spoofed' } }` refuses a forged crawler. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `bot.verified` is true. It is off by default, and then no agent is sent and the cache keeps one answer per address rather than one per address and agent. A verdict needs a paid plan that includes it: a served answer without one is reported once under `onMissingField`.
+
+`request.internetdata.agentWithheld` is `true` where a crawler's agent was not sent: past those four, or because its name came after the 1,024 bytes the API reads. No verdict comes back for such a request, so a missing `userAgent` there isn't down to your plan, and a rule on the verdict can't match it: a forged crawler that sends four made-up crawler agents first, or pads its agent so the name falls past the cut, gets past it. To refuse those too, keeping the addresses a bot's operator vouches for, add this hook after awaiting the registration:
+
+```js
+app.addHook('onRequest', async (request, reply) => {
+    const lookup = request.internetdata;
+    if (lookup?.agentWithheld && lookup.result && !lookup.result.bot?.verified) {
+        return reply.status(403).send({ error: 'access denied' });
+    }
+});
+```
 
 ## Where the client address comes from
 
