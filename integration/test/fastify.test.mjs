@@ -72,20 +72,30 @@ for (const [env, baseUrl] of [['prod', undefined], ['staging', STAGING_API]]) {
     });
 }
 
-// The CI key's organization is on the free plan: its answer carries cap_reached, false, which no keyless
-// answer does, or, once its quota is used, the lookup fails as quota_exceeded.
-// Which one a run sees depends on what has been used.
-test('staging: the CI key reaches the wire', { skip: skipForNoKey() }, async () => {
+// Only a key that reached the API can be refused, so this is what proves the option is sent: a free plan's
+// answer reads the same as one without a key.
+test('staging: a made-up key reaches the wire, and is refused', async () => {
+    const keyed = await serve({ baseUrl: STAGING_API, apiKey: 'not-a-key' });
+    const res = await keyed();
+    assert.equal(res.status, 200, 'a refused key fails open');
+    assert.equal(res.body.error, 'unauthorized', 'the key never reached the wire');
+    assert.equal(res.body.errorStatus, 401);
+    assert.deepEqual(res.body.members, []);
+});
+
+// The CI key's organization is on the free plan: its lookup is answered or, once its quota is used, fails as
+// quota_exceeded. Which one a run sees depends on what has been used.
+test('staging: the CI key is answered, or its quota is spent', { skip: skipForNoKey() }, async () => {
     const keyed = await serve({ baseUrl: STAGING_API, apiKey: stagingKey() });
     const res = await keyed();
     assert.equal(res.status, 200);
     if (res.body.error === null) {
-        assert.ok(res.body.members.includes('cap_reached'), 'the answer is a keyless one');
+        assert.ok(res.body.members.includes('location'), 'location is on every plan');
         return;
     }
     assert.equal(res.body.error, 'quota_exceeded', `lookup failed: ${res.body.error}`);
-    assert.equal(res.body.errorStatus, 200);
-    assert.deepEqual(res.body.members, [], 'a capped answer is attached to nothing');
+    assert.equal(res.body.errorStatus, 429, 'a spent quota is a 429');
+    assert.deepEqual(res.body.members, [], 'a spent quota is attached to nothing');
 });
 
 test('an unreachable API fails open', async () => {
