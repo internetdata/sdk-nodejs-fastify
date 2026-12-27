@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.16 - 2026-12-27
+
+### Fixes
+
+- Require @internetdata/internetdata 3.9.1: cached answers expire on Cloudflare Workers, a throwing onWarn no longer stops the app, and allowBots knows four more crawlers ([`ffc76c9`](https://github.com/internetdata/sdk-nodejs-fastify/commit/ffc76c9d4b5a4e55f227b52f5213a1f9aeb31693))
+
 ## 2.0.15 - 2026-12-26
 
 ### Features
