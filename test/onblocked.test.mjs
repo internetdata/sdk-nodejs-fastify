@@ -203,6 +203,21 @@ for (const [version, Fastify] of [['Fastify 5', Fastify5], ['Fastify 4', Fastify
         assert.equal(printed.mock.callCount(), 1);
     });
 
+    test(`${version}: an onWarn whose promise rejects ends nothing, and the visitor is refused`, async (t) => {
+        const printed = t.mock.method(console, 'error', () => {});
+        const app = await serve(Fastify, {
+            onBlocked: () => {},
+            onWarn: async () => {
+                throw new Error('the log store is down');
+            },
+        });
+        const res = await app.get();
+        await sleep(20);
+        assert.deepEqual([res.status, res.text], [403, '{"error":"access denied"}']);
+        assert.deepEqual(app.reached, []);
+        assert.equal(printed.mock.callCount(), 1);
+    });
+
     test(`${version}: an onBlocked that redirects is left to redirect`, async () => {
         const app = await serve(Fastify, { onBlocked: (request, reply) => reply.redirect('/elsewhere') });
         const res = await app.get();

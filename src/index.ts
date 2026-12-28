@@ -73,10 +73,12 @@ export const internetdata: FastifyPluginAsync<Options> = fp(
                         + 'refused with a 403. Send one from it, or return `reply` when the answer comes later '
                         + '(logged once).';
                     // An onWarn that throws, such as a logger's method without its logger, must not replace the 403.
+                    // An `async` one fails by rejecting, and a rejection nobody handles ends a Node.js process.
+                    const failed = (err: unknown) => console.error(message, err);
                     try {
-                        onWarn(message);
+                        Promise.resolve(onWarn(message)).catch(failed);
                     } catch (err) {
-                        console.error(message, err);
+                        failed(err);
                     }
                 }
                 // What onBlocked set for a body it never sent would be applied to ours.
