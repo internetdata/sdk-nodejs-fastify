@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.17 - 2026-12-28
+
+### Features
+
+- Require @internetdata/internetdata 3.10.0: a proxy says how it matched, a rejecting onWarn or onError no longer ends the process, and allowBots knows five more crawlers ([`b939636`](https://github.com/internetdata/sdk-nodejs-fastify/commit/b9396365220bd4ec71cfa3efc8de29394f0e4865))
+
+### Fixes
+
+- An onWarn whose promise rejects no longer ends the process ([`523af09`](https://github.com/internetdata/sdk-nodejs-fastify/commit/523af09f5d0b0d0946f8fb2585966f08334b0fa2))
+
 ## 2.0.16 - 2026-12-27
 
 ### Fixes
