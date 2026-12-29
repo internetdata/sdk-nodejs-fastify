@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.18 - 2026-12-29
+
+### Fixes
+
+- Require @internetdata/internetdata 3.10.1: an address written with its port is checked, an async skip is awaited, a base URL whose password would send the key elsewhere is refused, and allowBots knows three more crawlers ([`37dc5b0`](https://github.com/internetdata/sdk-nodejs-fastify/commit/37dc5b054923dddf807aa293571f51687f52b7e9))
+
 ## 2.0.17 - 2026-12-28
 
 ### Features
