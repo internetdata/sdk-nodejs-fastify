@@ -10,7 +10,7 @@ import { after, test } from 'node:test';
 import Fastify from 'fastify';
 import { InternetData } from '@internetdata/internetdata';
 
-import { headerIpSelector, internetdata } from '../dist/index.js';
+import { headerIpSelector, internetdata, xffIpSelector } from '../dist/index.js';
 
 const data = JSON.parse(readFileSync(new URL('../testdata/testdata.json', import.meta.url), 'utf8'));
 const servers = [];
@@ -35,8 +35,8 @@ function toIdiom(condition) {
     return Object.fromEntries(Object.entries(condition).map(([k, v]) => [camel(k), v]));
 }
 
-async function serve(options, before) {
-    const app = Fastify();
+async function serve(options, before, serverOptions = {}) {
+    const app = Fastify(serverOptions);
     if (before !== undefined) {
         app.addHook('onRequest', async (request) => before(request));
     }
@@ -255,5 +255,52 @@ for (const agent of LONG.agents) {
         assert.equal(sent.length, LONG.expect.requests, LONG.why);
         assert.equal(Buffer.byteLength(sent[0]), agent.sentBytes, LONG.why);
         assert.ok(full.startsWith(sent[0]), LONG.why);
+    });
+}
+
+// A proxy may write the visitor's address with its port, and with `trustProxy` set `request.ip` hands that text on
+// as it stands.
+const PORTED = data.middleware.forwardedPort;
+
+for (const [name, ipSelector] of [['request.ip', undefined], ['xffIpSelector()', xffIpSelector()]]) {
+    test(`corpus: a forwarded address with its port is checked without it, through ${name}`, async () => {
+        const visit = async (address) => {
+            const asked = [];
+            const warnings = [];
+            const client = new InternetData({
+                cache: false,
+                retries: 0,
+                fetch: async (input) => {
+                    const url = new URL(typeof input === 'string' ? input : input.url);
+                    asked.push(decodeURIComponent(url.pathname.slice(1)));
+                    const body = data.lookup.find((c) => c.name === 'free-answer').body;
+                    return new Response(JSON.stringify({ ...body, ip: asked.at(-1), is_vpn: true }), {
+                        status: 200, headers: { 'content-type': 'application/json' },
+                    });
+                },
+            });
+            const url = await serve({
+                client: client,
+                ipSelector: ipSelector,
+                blockCondition: toIdiom(PORTED.condition),
+                onBlocked: (request, reply, lookup) => reply.code(403).send({ lookup: { ip: lookup.ip } }),
+                onWarn: (m) => warnings.push(m),
+            }, undefined, { trustProxy: 'loopback' });
+            const res = await fetch(url, { headers: { 'x-forwarded-for': address } });
+            const { lookup } = await res.json();
+            return { status: res.status, ip: lookup?.ip, asked: asked, warnings: warnings };
+        };
+
+        for (const c of PORTED.cases) {
+            const got = await visit(c.address);
+            assert.equal(got.status, PORTED.expect.blocked ? 403 : 200, `${c.name}: ${PORTED.why}`);
+            assert.equal(got.asked.length, PORTED.expect.requests, c.name);
+            assert.equal(got.asked[0], c.asked, c.name);
+            assert.equal(got.ip, c.asked, c.name);
+        }
+        const { asked, warnings } = await visit(PORTED.private.address);
+        assert.equal(asked.length, PORTED.private.requests, PORTED.why);
+        assert.equal(warnings.length, PORTED.private.warnings, warnings.join(' | '));
+        assert.ok(warnings[0].includes(`resolved the client address as ${PORTED.private.names}, which`), warnings[0]);
     });
 }
